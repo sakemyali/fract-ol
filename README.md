@@ -95,17 +95,3 @@ Refer to `mouse_and_keys.c` to see the precise mappings used in this repository.
 - Increase iteration counts to reveal deeper detail (costs more CPU time).
 - Experiment with color-mapping functions in `utils` to improve visual contrast.
 
-## Notes / Next steps
-
-- Add a small README section that prints the exact key bindings automatically (or print them in the program's window or stdout at startup) to avoid guessing controls.
-- Consider adding a simple command-line flag to write screenshots to disk or save the current viewport.
-- Multi-threading (per-row or per-chunk) can speed up rendering on multi-core systems.
-
----
-
-If you want, I can also:
-- Add the README to the repository now (I will).  
-- Create an example `run_examples.sh` script that launches the program with a few presets.
-- Extract and include the exact key/mouse bindings from `mouse_and_keys.c` into the README.
-
-Tell me which of those you'd like next.
