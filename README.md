@@ -1,97 +1,60 @@
 # fract-ol
 
-`fract-ol` is a small interactive fractal viewer written in C. It renders common fractals (Mandelbrot, Julia, Burning Ship) in a graphical window and provides basic interactive controls to explore them (zoom, pan, iteration control, color changes). The project is implemented as a compact renderer suitable for learning graphics loop, event handling and numerical stability for fractal computation.
+An interactive viewer for the Mandelbrot set, Julia sets and the Burning Ship fractal, written in C on MiniLibX and X11.
 
-## What it does
+![A mini Mandelbrot set surrounded by rainbow spirals, 588 iterations](assets/hero.png)
 
-- Renders multiple fractal types (Mandelbrot, Julia, Burning Ship).
-- Interactive controls for zooming, panning and changing parameters.
-- Adjustable iteration depth and coloring to explore detail.
-- Lightweight, real-time redraws suitable for small-to-medium window sizes.
+The picture is the Mandelbrot set about 4,500 times deeper than the launch view, near 0.2925 + 0.0149i, with the iteration limit raised to 588.
 
-## Technical details
+## Example
 
-- Language: C
-- Graphics: MiniLibX (commonly used for simple X11 / macOS graphics in learning projects)
-- Build system: `Makefile`
-- Core idea: compute iteration counts per-pixel and map them to colors; event handlers update viewport/parameters and trigger redraws.
-- Input: program arguments choose fractal type and (optionally) parameters for some fractals (e.g., constant for Julia).
-- Output: an interactive window displaying the chosen fractal.
-
-## Files (high-level)
-
-- `main.c` — program entry point; argument parsing and program setup.
-- `init.c` — initialization of the graphics context, default parameters and viewport.
-- `fractol.h` — project-wide types, constants and function prototypes.
-- `mandelbrot.c` — Mandelbrot set calculation and draw wrapper.
-- `julia.c` — Julia set calculation and draw wrapper (likely accepts constant parameters).
-- `burning_ship.c` — Burning Ship fractal implementation.
-- `draw.c` — pixel drawing helpers and main render loop integration.
-- `mouse_and_keys.c` — event handlers for mouse and keyboard (zoom, pan, parameter tweaks).
-- `utils.c`, `utils2.c`, `utils3.c` — various helpers (math, color mapping, parsing, memory helpers).
-- `Makefile` — build rules to compile and link the program.
-
-(Exact responsibilities are implemented across the listed files.)
-
-## Build
-
-You need a working C toolchain and MiniLibX (or equivalent) available. On macOS, MiniLibX is typically linked with the OpenGL and AppKit frameworks.
-
-To build the program, run in the `fract-ol` directory:
-
-```bash
-make
-# or to force a rebuild
-make re
+```
+$ ./fractol
+Usage:
+  ./fractol mandelbrot
+  ./fractol burningship
+  ./fractol julia <cx> <cy>
+$ ./fractol julia 0.3 abc
+Error: cx and cy must be valid numbers.
 ```
 
-If `make` fails because MiniLibX or link flags are missing, check your environment and the `Makefile`. On macOS a typical set of linker flags used for MiniLibX-based projects is:
+Julia takes the constant c on the command line; without the two numbers it uses c = -0.745429 + 0.05i. The window is 700 x 700.
 
-- -lmlx -framework OpenGL -framework AppKit
+![Mandelbrot set, Julia set for c = -0.70176 - 0.3842i, Burning Ship close-up](assets/gallery.png)
 
-Adjust the `Makefile` if your system or mlx installation differs.
-
-## Usage
-
-Run the compiled binary with a fractal name argument. Common fractal names used by this project are `mandelbrot`, `julia` and `burning_ship` (or similar variants). Some fractals (Julia) can accept additional parameters for the complex constant.
-
-Examples:
-
-```bash
-./fractol mandelbrot
-./fractol julia -0.7 0.27015   # example: provide real and imaginary parts for the Julia constant
-./fractol burning_ship
-```
-
-If the program accepts a single-quoted list of arguments (or different argument parsing), consult `main.c` or `init.c` for the exact expected format.
+Left to right: the Mandelbrot set, `./fractol julia -0.70176 -0.3842` as it opens, and a Burning Ship close-up near -1.76 - 0.035i at 210 iterations.
 
 ## Controls
 
-Exact key and mouse mappings are implemented in `mouse_and_keys.c`. Typical controls provided by fractal viewers include:
+| Input | Effect |
+|---|---|
+| Mouse wheel | zoom in or out by 1.42x around the cursor |
+| Arrow keys | move the view by 42 pixels |
+| `p` / `m` | raise / lower the iteration limit by 42 (42 to 4200) |
+| `c` | shift the palette |
+| `j` | random real part of c in [-1.5, 1.5], Julia only; the imaginary part stays |
+| `r` | reset zoom, position, colour and iteration limit |
+| `Esc`, window close | quit |
 
-- Mouse wheel: zoom in / out centered at cursor
-- Click & drag (or arrow keys): pan viewport
-- `+` / `-` or similar keys: increase / decrease max iterations
-- `c` or other keys: cycle or change color palette
-- `r`: reset to defaults
-- `Esc` or close window: exit
+![Zooming from the whole Mandelbrot set into the mini Mandelbrot, one wheel notch per frame](assets/zoom.gif)
 
-Refer to `mouse_and_keys.c` to see the precise mappings used in this repository.
+## How it works
 
-## Algorithm notes
+- Pixel (x, y) maps to the point (x / zoom + offset_x, y / zoom + offset_y). At launch zoom is 300 pixels per unit and both offsets are -1.21, so the window covers -1.21 to 1.12 on each axis. The y axis is not flipped: positive imaginary values are drawn below the real axis.
+- Zooming in keeps the point under the cursor in place: the new offset is `(x / zoom + offset) - x / (zoom * 1.42)`, then zoom is multiplied by 1.42. Arrow keys move the offset by `42 / zoom`, which is 42 screen pixels at any depth.
+- The loop has no radius-2 test: it stops when `zx*zx + zy*zy` reaches `DBL_MAX`. Over the Mandelbrot launch view that costs about 9 extra iterations per escaping point compared with stopping at |z| > 2.
+- Burning Ship is the Mandelbrot loop with `zy = fabs(2*zx*zy) + cy`, which is the usual (|x| + i|y|)^2 + c. The code also stores `zx = fabs(zx*zx - zy*zy + cx)`; that changes nothing, because zx is then only squared or used inside the other `fabs`. Julia starts z at the pixel and keeps c fixed.
+- An escaping pixel gets `color * i` (Julia: `color * (i % 255)`) with `color` 0xFCBE11 by default; points that reach the limit are black.
+- Every key except Escape, and every mouse button event, recomputes all 490,000 pixels on one thread into a MiniLibX image, then puts the image in the window.
 
-- For each pixel the program iterates the fractal function (complex quadratic or variant) until the escape radius or the max iteration count is reached. The iteration count is converted to a color (smooth coloring or palette index).
-- Julia sets use a fixed complex constant (which can be made interactive).
-- Performance optimizations often include limiting max iterations adaptively, using escape time smoothing, and avoiding unnecessary recomputation on trivial parameter changes.
+## Build and run
 
-## Error handling
+Linux with the X11, Xext and zlib development packages. The Makefile expects MiniLibX in `minilibx-linux/`, which is not in the repo:
 
-- Invalid command-line arguments should print usage information and exit with a non-zero status.
-- The program should free allocated resources on exit; check `utils*.c` and `init.c` for cleanup routines.
+```sh
+git clone https://github.com/42Paris/minilibx-linux.git
+make
+./fractol julia -0.8 0.156
+```
 
-## Testing and experimentation
-
-- Try different constants for the Julia set to discover interesting shapes.
-- Increase iteration counts to reveal deeper detail (costs more CPU time).
-- Experiment with color-mapping functions in `utils` to improve visual contrast.
-
+The pictures are offscreen renders made with the project's own drawing code.
