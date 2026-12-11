@@ -37,7 +37,7 @@ all: $(NAME)
 	$(CC) $(FLAGS) -c $< -o $@
 
 $(NAME): $(OBJS) $(MLX)
-	$(CC) $(CFLAGS) $^ -o $@ -L$(MLX_PATH) -lmlx -lXext -lX11 -lm -lz
+	$(CC) $(CFLAGS) $^ -o $@ -L$(MLX_PATH) -lmlx -L/opt/X11/lib -lXext -lX11 -lm -lz
 
 $(MLX):
 	make -C $(MLX_PATH)

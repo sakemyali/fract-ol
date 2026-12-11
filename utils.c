@@ -39,12 +39,12 @@ void	change_iterations(t_fractal *fractal, int key_code)
 {
 	if (key_code == M)
 	{
-		if (fractal->max_iterations > 42)
+		if (fractal->max_iterations >= 84)
 			fractal->max_iterations -= 42;
 	}
 	else if (key_code == P)
 	{
-		if (fractal->max_iterations < 4200)
+		if (fractal->max_iterations <= 4158)
 			fractal->max_iterations += 42;
 	}
 }

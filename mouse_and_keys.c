@@ -24,6 +24,8 @@ void	zoom(t_fractal *fractal, int x, int y, int zoom)
 		fractal->offset_y = (y / fractal->zoom + fractal->offset_y) - (y
 				/ (fractal->zoom * zoom_level));
 		fractal->zoom *= zoom_level;
+		if (fractal->max_iterations <= 4190)
+			fractal->max_iterations += 10;
 	}
 	else if (zoom == -1)
 	{
@@ -32,6 +34,8 @@ void	zoom(t_fractal *fractal, int x, int y, int zoom)
 		fractal->offset_y = (y / fractal->zoom + fractal->offset_y) - (y
 				/ (fractal->zoom / zoom_level));
 		fractal->zoom /= zoom_level;
+		if (fractal->max_iterations >= 52)
+			fractal->max_iterations -= 10;
 	}
 	else
 		return ;
